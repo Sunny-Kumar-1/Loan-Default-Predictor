@@ -1,44 +1,72 @@
-# 🏦 Loan Default Risk Predictor
+# Loan Default Predictor
 
-An end-to-end machine learning pipeline designed to predict credit default risk on highly imbalanced financial data. 
+End-to-end credit risk modeling project for the **Kaggle Home Credit Default Risk** competition — combining multi-table feature aggregation, class-imbalance handling, model comparison, and explainability.
 
-This project bypasses the "accuracy paradox" by optimizing for **ROC-AUC** and tuning decision thresholds to maximize recall. It features a complete relational data aggregation framework and provides legally compliant, feature-level interpretability for automated loan rejections using SHAP.
+> **Verified Kaggle Result:** Competition notebook [`house loan`](https://www.kaggle.com/code/sunnykumar001/house-loan) · **Private Score: `0.74023` (V7)** · `Apache 2.0`
 
-## 🚀 Business Value & Key Results
-* **The Problem:** The dataset features a severe 92:8 class imbalance. A naive model predicting "No Default" for everyone achieves 92% accuracy but costs the bank millions in bad loans.
-* **The Solution:** Implemented `XGBClassifier` and `RandomForestClassifier` with balanced class weights to penalize minority class misclassifications.
-* **The Metrics:** Achieved a **0.78 ROC-AUC score**.
-* **Threshold Tuning:** Shifted the decision boundary from the default `0.50` to a custom business threshold of `0.15`. This intentionally trades precision to drastically increase the **Recall** of actual defaulters, catching high-risk applications that standard models miss.
+## Overview
 
-## 🛠️ Technology Stack
-* **Data Engineering:** `pandas`, `numpy`
-* **Machine Learning:** `scikit-learn`, `xgboost` (Pipelines, ColumnTransformer, RandomizedSearchCV)
-* **Model Interpretability:** `shap`
-* **Deployment:** `FastAPI` (Backend Inference), `Streamlit` (Frontend UI)
+Predicting whether a loan applicant will default (`TARGET`) is a classic imbalanced tabular problem (~92:8 class split). Rather than modeling only the main application file, this repository documents the full journey from single-table EDA through multi-table aggregation, scikit-learn preprocessing pipelines, imbalance-aware training, evaluation, and deployment design.
 
-## 🏗️ Project Architecture
+## Process & Pipeline
 
-1. **Relational Data Aggregation:** Merged secondary financial histories (bureau data, previous applications) using custom Pandas grouping functions to engineer high-signal numerical and categorical features.
-2. **Preprocessing Pipeline:** Scikit-Learn `ColumnTransformer` handles median imputation, standard scaling, and one-hot encoding natively.
-3. **Model Interpretability:** Integrated SHAP (SHapley Additive exPlanations) to explain the "black box."
-*(Optional: Add a screenshot of your SHAP summary plot here)*
+```mermaid
+flowchart LR
+    A[8 Raw Kaggle CSVs] --> B[Main-Table EDA]
+    B --> C[Aggregate on SK_ID_CURR]
+    C --> D[Pipeline + ColumnTransformer]
+    D --> E[Imbalance Handling]
+    E --> F[Baseline -> XGBoost / Ensemble]
+    F --> G[Eval & SHAP Analysis]
+    G --> H[Joblib -> API / UI]
+```
 
-## 💻 Two-Tier Web Deployment
-The inference engine is decoupled from the user interface, mimicking production environments:
-* **FastAPI Backend:** Loads the `joblib` pipeline into memory and serves predictions via a `/predict` REST endpoint.
-* **Streamlit Frontend:** Provides an interactive UI for non-technical stakeholders to input applicant data and view live risk assessments.
-*(Optional: Add a screenshot of your Streamlit UI here)*
+1. **Data Setup** — Pull Home Credit CSVs (`application_train/test`, `bureau`, `bureau_balance`, `previous_application`, `POS_CASH_balance`, `credit_card_balance`, `installments_payments`) inside a Kaggle Notebook environment.
+2. **Main-Table EDA** — Verify the ~92:8 `TARGET` imbalance, missing-value patterns, numeric vs. categorical splits, and feature correlations.
+3. **Multi-Table Aggregation** — Group auxiliary tables by `SK_ID_CURR` (`mean`, `sum`, `count`, `min`, `max`) and merge into one modeling-ready row per applicant.
+4. **Preprocessing Pipeline** — Use `Pipeline` + `ColumnTransformer` (`SimpleImputer`, `StandardScaler`, `OneHotEncoder`).
+5. **Class Imbalance Strategy** — Prioritize `scale_pos_weight` (XGBoost/LightGBM) and `class_weight='balanced'` before oversampling; evaluate on **ROC-AUC** and **PR-AUC** instead of raw accuracy.
+6. **Model Progression** — Logistic Regression baseline -> Random Forest -> gradient boosting (`XGBoost` / `LightGBM`), optional PCA experiment, and Voting/Stacking ensemble.
+7. **Tuning & Explainability** — `RandomizedSearchCV`, ROC curve, confusion matrix, precision/recall/F1, and SHAP summary plots.
+8. **Deployment Plan** — Persist the combined preprocessor + model with `joblib` for FastAPI inference and a Streamlit UI.
 
-## ⚙️ How to Run Locally
+## Repository Structure
 
-**1. Clone the repository**
+```text
+Loan-Default-Predictor/
+├── notebook.ipynb      # Primary modeling notebook (linked with Kaggle V7)
+├── test.ipynb          # Experimental / validation notebook
+├── y.ipynb             # Auxiliary notebook
+├── step.md             # Detailed 8-step engineering roadmap & notes
+├── requirement.txt     # Core Python dependencies
+├── s.csv               # Sample / submission CSV
+├── home_credit.png     # Project visual
+├── image.png / image-1.png
+├── LICENSE
+└── README.md
+```
+
+## Tech Stack
+
+`Python` · `Pandas` · `Scikit-Learn` · `XGBoost` · `Joblib` · `Streamlit` · `Jupyter Notebook` · `Kaggle`
+
+## Getting Started
+
 ```bash
-git clone [https://github.com/Sunny-Kumar-1/Loan-Default-Predictor.git](https://github.com/Sunny-Kumar-1/Loan-Default-Predictor.git)
+git clone https://github.com/Sunny-Kumar-1/Loan-Default-Predictor.git
 cd Loan-Default-Predictor
+pip install -r requirement.txt
+jupyter notebook notebook.ipynb
 ```
 
-Install dependencies
-```bash
-pip install -r requirements.txt
-```
+> Full dataset download (requires Kaggle CLI credentials):
+> `kaggle competitions download -c home-credit-default-risk`
 
+## Results
+
+| Artifact | Score / Metric | Notes |
+| :--- | :--- | :--- |
+| [Kaggle Notebook (`house loan`)](https://www.kaggle.com/code/sunnykumar001/house-loan) | **Private Score: `0.74023`** | Version 7 of 7 · Python · Runtime `11m 6s` |
+
+---
+<sub>Built by [Sunny Kumar](https://github.com/Sunny-Kumar-1) · Portfolio: [sunny-kumar-1.github.io](https://sunny-kumar-1.github.io)</sub>
